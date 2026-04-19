@@ -1,0 +1,265 @@
+/* src/pages/Mesero.css */
+
+/* Fondo general de la app */
+.pos-container {
+  display: flex;
+  height: 100vh;
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: #0f172a; /* Azul oscuro muy elegante */
+  color: #f8fafc;
+}
+
+/* Área izquierda (Menú) */
+.menu-section {
+  flex: 2;
+  padding: 20px;
+  overflow-y: auto;
+  background-color: #1e293b;
+}
+
+/* Área derecha (Ticket/Comanda) */
+.comanda-section {
+  flex: 1;
+  padding: 20px;
+  background-color: #0f172a;
+  border-left: 2px solid #334155;
+  display: flex;
+  flex-direction: column;
+}
+
+/* === LAS TARJETAS DE LOS PRODUCTOS === */
+.grid-productos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 15px;
+}
+
+.tarjeta-producto {
+  background: linear-gradient(145deg, #334155, #1e293b);
+  border: 1px solid #475569;
+  border-radius: 12px;
+  padding: 15px 10px;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 110px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease-in-out;
+}
+
+/* Efecto al pasar el mouse o tocar */
+.tarjeta-producto:hover, .tarjeta-producto:active {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+  border-color: #3b82f6; /* Brillo azul */
+}
+
+.tarjeta-precio {
+  color: #4ade80; /* Verde vibrante moderno */
+  font-weight: 800;
+  font-size: 1.1rem;
+  margin-top: 8px;
+}
+
+/* Botón gigante para agregar comida */
+.btn-agregar-comida {
+  background-color: #3b82f6;
+  color: white;
+  border: 2px dashed #60a5fa;
+  border-radius: 12px;
+  padding: 20px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  width: 100%;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  transition: 0.2s;
+}
+
+.btn-agregar-comida:hover {
+  background-color: #2563eb;
+  border-color: #93c5fd;
+}
+
+/* El menú ahora es una capa superior (Overlay) */
+.pantalla-menu-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  background-color: #0f172a;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  animation: deslizarArriba 0.3s ease-out forwards;
+}
+
+@keyframes deslizarArriba {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* === RESPONSIVE (LA MAGIA PARA CELULARES) === */
+@media (max-width: 768px) {
+  .pos-container {
+    flex-direction: column; 
+    height: auto; 
+    padding-bottom: 100px; /* Deja espacio para el botón flotante */
+  }
+
+  .menu-section {
+    flex: none;
+    border-bottom: none;
+  }
+
+  /* La comanda se convierte en una ventana deslizable que cubre todo */
+  .comanda-section {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    background-color: #0f172a;
+    z-index: 1000;
+    transform: translateY(100%); /* Escondida abajo por defecto */
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border-left: none;
+  }
+
+  /* Cuando React le ponga esta clase, la comanda subirá */
+  .comanda-section.abierta {
+    transform: translateY(0);
+  }
+
+  /* El botón flotante estilo Uber Eats */
+  .btn-flotante-mobile {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    background-color: #4ade80;
+    color: #064e3b;
+    padding: 16px 20px;
+    border-radius: 12px;
+    font-weight: bold;
+    font-size: 18px;
+    box-shadow: 0 10px 25px rgba(74, 222, 128, 0.4);
+    cursor: pointer;
+    z-index: 900;
+    border: none;
+  }
+}
+
+/* Ocultar cosas de móvil en PC */
+.btn-flotante-mobile {
+  display: none;
+}
+.btn-cerrar-mobile {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .btn-cerrar-mobile {
+    display: block;
+    background: transparent;
+    color: #ef4444;
+    border: none;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+}
+
+/* === ESTILOS PARA LA PANTALLA DE COCINA === */
+.contenedor-tickets-cocina {
+  flex: 1;
+  display: flex;
+  gap: 20px;
+  /* Por defecto en PC: Scroll horizontal */
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 20px;
+  align-items: flex-start;
+}
+
+.ticket-cocina {
+  min-width: 350px;
+  background-color: #1e293b;
+  border-top: 8px solid #ef4444;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+}
+
+/* En celulares (pantallas chicas), cambiamos las reglas */
+@media (max-width: 768px) {
+  .contenedor-tickets-cocina {
+    flex-direction: column; /* Las apilamos hacia abajo */
+    overflow-x: hidden; /* Quitamos el scroll de lado */
+    overflow-y: auto; /* Activamos el scroll hacia abajo */
+    padding-bottom: 80px;
+  }
+  
+  .ticket-cocina {
+    min-width: 100%; /* Que ocupe todo el ancho de la pantalla */
+    max-height: none; 
+  }
+}
+
+/* === ESTILOS PARA LA CAJA (CAJERO) === */
+.cajero-layout {
+  display: flex;
+  height: calc(100vh - 70px); /* 100% menos la barra de navegación */
+  padding: 20px;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+.cajero-lista {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.cajero-ticket {
+  flex: 1;
+  background-color: #0f172a;
+  border-left: 2px solid #334155;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Magia para que el Cajero se adapte al Celular */
+@media (max-width: 768px) {
+  .cajero-layout {
+    flex-direction: column; /* Apila la lista arriba y el ticket abajo */
+    height: auto;
+  }
+  .cajero-lista {
+    flex: none;
+    max-height: 40vh; /* Que la lista de mesas no ocupe toda la pantalla */
+    border-bottom: 2px solid #334155;
+    padding-bottom: 20px;
+  }
+  .cajero-ticket {
+    flex: none;
+    border-left: none;
+    padding-left: 0;
+    padding-top: 20px;
+  }
+}
