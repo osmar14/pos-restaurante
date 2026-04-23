@@ -137,7 +137,7 @@ function Mesero() {
       let ordenId = ordenEditandoId;
 
       if (!ordenId) {
-        const { data: ordenCreada, error: errorOrden } = await supabase.from('ordenes').insert([{ mesa: mesa, total: total }]).select().single();
+        const { data: ordenCreada, error: errorOrden } = await supabase.from('ordenes').insert([{ mesa: mesa, total: total, cocina_lista: false }]).select().single();
         if (errorOrden) throw errorOrden;
         ordenId = ordenCreada.id;
       } else {

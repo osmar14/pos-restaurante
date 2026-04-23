@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { supabase } from '../supabase';
 import './Mesero.css'; 
 
 function Cocina() {
   const [ordenesCocina, setOrdenesCocina] = useState([]);
+  const debounceTimer = useRef(null);
 
   const cargarOrdenes = async () => {
     const { data, error } = await supabase
@@ -33,15 +34,31 @@ function Cocina() {
     }
   };
 
+  // 🔑 Recarga con debounce: espera 1s después del último cambio para que
+  // el mesero termine de insertar TODOS los registros (orden → platos → detalles)
+  // antes de recargar. Esto soluciona la condición de carrera.
+  const recargarConDebounce = useCallback(() => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    debounceTimer.current = setTimeout(() => {
+      cargarOrdenes();
+    }, 1000);
+  }, []);
+
   useEffect(() => {
     cargarOrdenes();
     const canalCocina = supabase
       .channel('cocina-realtime')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ordenes' }, () => cargarOrdenes())
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ordenes' }, () => cargarOrdenes())
+      // Escuchamos TODAS las tablas involucradas, no solo 'ordenes'
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ordenes' }, recargarConDebounce)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ordenes' }, recargarConDebounce)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'platos' }, recargarConDebounce)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orden_detalles' }, recargarConDebounce)
       .subscribe();
-    return () => supabase.removeChannel(canalCocina);
-  }, []);
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      supabase.removeChannel(canalCocina);
+    };
+  }, [recargarConDebounce]);
 
   const finalizarOrden = async (id) => {
     const { error } = await supabase.from('ordenes').update({ cocina_lista: true }).eq('id', id);
