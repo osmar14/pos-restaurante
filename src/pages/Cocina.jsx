@@ -13,7 +13,12 @@ function Cocina() {
         platos (
           id,
           orden_detalles (
+            id,
             cantidad,
+            parent_id,
+            nota,
+            termino,
+            con_comida,
             productos ( nombre, categoria )
           )
         )
@@ -60,7 +65,7 @@ function Cocina() {
           
           // 🧠 FILTRO INTELIGENTE: Verificar si la orden tiene ALGO de comida
           const ordenTieneComida = orden.platos.some(plato => 
-            plato.orden_detalles.some(d => d.productos.categoria !== 'bebida' && d.productos.categoria !== 'postre')
+            plato.orden_detalles.some(d => !d.parent_id && d.productos.categoria !== 'bebida' && d.productos.categoria !== 'postre')
           );
 
           // Si solo pidieron cocas o Carlotas, saltamos esta orden, la cocina no la ve
@@ -77,29 +82,57 @@ function Cocina() {
               <div style={{ padding: '20px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '15px' }}>
                 {orden.platos.map((plato, index) => {
                   
-                  // 🧠 FILTRO INTELIGENTE 2: Quitamos bebidas y postres de los platos
-                  const cosasParaCocinar = plato.orden_detalles.filter(d => d.productos.categoria !== 'bebida' && d.productos.categoria !== 'postre');
+                  // 🔑 Solo platillos principales (sin parent_id) que NO sean bebidas/postres
+                  const platillosPrincipales = plato.orden_detalles.filter(d => 
+                    !d.parent_id && d.productos.categoria !== 'bebida' && d.productos.categoria !== 'postre'
+                  );
                   
                   // Si el plato entero se quedó vacío tras quitar los refrescos, no dibujamos "Plato X"
-                  if (cosasParaCocinar.length === 0) return null;
+                  if (platillosPrincipales.length === 0) return null;
 
                   return (
                     <div key={plato.id} style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '8px', padding: '15px' }}>
                       <h3 style={{ margin: '0 0 10px 0', color: '#94a3b8', fontSize: '14px' }}>🍽️ Plato {index + 1}</h3>
                       <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                        {cosasParaCocinar.map((detalle, i) => {
-                          if (detalle.productos.categoria === 'guisado') return null;
-                          
-                          const susGuisados = cosasParaCocinar.filter(d => d.productos.categoria === 'guisado');
+                        {platillosPrincipales.map((detalle) => {
+                          // 🔗 Buscar SOLO los guisados que pertenecen a ESTE platillo
+                          const susGuisados = plato.orden_detalles.filter(d => d.parent_id === detalle.id);
 
                           return (
-                            <li key={i} style={{ marginBottom: '10px' }}>
+                            <li key={detalle.id} style={{ marginBottom: '12px' }}>
                               <div style={{ fontSize: '22px', fontWeight: 'bold', color: 'white' }}>
                                 <span style={{ color: '#ef4444' }}>{detalle.cantidad}x</span> {detalle.productos.nombre}
                               </div>
+
+                              {/* 🍽️ Badge de CON COMIDA */}
+                              {detalle.con_comida && (
+                                <div style={{ 
+                                  display: 'inline-block', marginTop: '4px', padding: '3px 10px', 
+                                  backgroundColor: 'rgba(74, 222, 128, 0.15)', color: '#4ade80', 
+                                  borderRadius: '6px', fontSize: '13px', fontWeight: 'bold' 
+                                }}>
+                                  🍽️ CON COMIDA
+                                </div>
+                              )}
+
+                              {/* 👉 Guisados específicos de ESTE platillo */}
                               {susGuisados.length > 0 && (
-                                <div style={{ color: '#f59e0b', fontSize: '16px', marginLeft: '35px' }}>
+                                <div style={{ color: '#f59e0b', fontSize: '16px', marginLeft: '35px', marginTop: '4px' }}>
                                   👉 {susGuisados.map(g => g.productos.nombre.replace('Relleno: ', '')).join(' + ')}
+                                </div>
+                              )}
+
+                              {/* 🔥 Término (barbacoa) */}
+                              {detalle.termino && (
+                                <div style={{ color: '#f59e0b', fontSize: '14px', marginLeft: '35px', marginTop: '4px' }}>
+                                  🔥 Término: {detalle.termino}
+                                </div>
+                              )}
+
+                              {/* ✏️ Notas */}
+                              {detalle.nota && (
+                                <div style={{ color: '#a78bfa', fontSize: '14px', marginLeft: '35px', marginTop: '4px', fontStyle: 'italic' }}>
+                                  ✏️ "{detalle.nota}"
                                 </div>
                               )}
                             </li>

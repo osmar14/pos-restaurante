@@ -152,12 +152,32 @@ function Mesero() {
         if (errorPlato) throw errorPlato;
         
         for (const item of plato.items) {
-          let notaFinal = item.nota;
-          if (item.termino) notaFinal = `Término: ${item.termino} | ${notaFinal}`;
-          await supabase.from('orden_detalles').insert([{ plato_id: nuevoPlato.id, producto_id: item.producto.id, cantidad: item.cantidad }]);
-          if (item.guisados && item.guisados.length > 0) {
+          const tieneComida = item.guisados && item.guisados.length > 0;
+
+          // 🔑 Insertar el platillo principal y obtener su ID
+          const { data: detallePrincipal, error: errorDetalle } = await supabase
+            .from('orden_detalles')
+            .insert([{ 
+              plato_id: nuevoPlato.id, 
+              producto_id: item.producto.id, 
+              cantidad: item.cantidad,
+              nota: item.nota || '',
+              termino: item.termino || '',
+              con_comida: tieneComida
+            }])
+            .select()
+            .single();
+          if (errorDetalle) throw errorDetalle;
+
+          // 🔗 Insertar guisados vinculados al platillo padre con parent_id
+          if (tieneComida) {
             for (const guisado of item.guisados) {
-              await supabase.from('orden_detalles').insert([{ plato_id: nuevoPlato.id, producto_id: guisado.id, cantidad: item.cantidad }]);
+              await supabase.from('orden_detalles').insert([{ 
+                plato_id: nuevoPlato.id, 
+                producto_id: guisado.id, 
+                cantidad: item.cantidad,
+                parent_id: detallePrincipal.id
+              }]);
             }
           }
         }

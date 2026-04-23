@@ -29,7 +29,7 @@ function Cajero() {
     setDetallesOrden([]); 
     const { data, error } = await supabase
       .from('orden_detalles')
-      .select(`cantidad, platos ( id ), productos ( nombre, precio )`)
+      .select(`id, cantidad, parent_id, nota, termino, con_comida, platos ( id, orden_id ), productos ( nombre, precio, categoria )`)
       .eq('platos.orden_id', orden.id);
     if (!error && data) {
       setDetallesOrden(data.filter(d => d.platos !== null));
@@ -54,6 +54,9 @@ function Cajero() {
   };
 
   const formatearHora = (fechaIso) => new Date(fechaIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  // 🔑 Filtrar solo platillos principales (sin parent_id)
+  const platillosPrincipales = detallesOrden.filter(d => !d.parent_id);
 
   return (
     <div className="pos-container cajero-layout">
@@ -97,13 +100,55 @@ function Cajero() {
             <h2 style={{ color: 'white', marginTop: 0, borderBottom: '1px solid #334155', paddingBottom: '15px' }}>Cobrar Mesa: {ordenSeleccionada.mesa}</h2>
             <div style={{ flex: 1, overflowY: 'auto', marginBottom: '20px', backgroundColor: '#1e293b', padding: '15px', borderRadius: '10px' }}>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                {detallesOrden.length === 0 ? <p style={{ color: '#94a3b8' }}>Cargando...</p> : (
-                  detallesOrden.map((detalle, index) => (
-                    <li key={index} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px dashed #334155', color: '#e2e8f0' }}>
-                      <span><strong style={{ color: '#3b82f6', marginRight: '8px' }}>{detalle.cantidad}x</strong> {detalle.productos.nombre}</span>
-                      <span>${(detalle.productos.precio * detalle.cantidad).toFixed(2)}</span>
-                    </li>
-                  ))
+                {platillosPrincipales.length === 0 ? <p style={{ color: '#94a3b8' }}>Cargando...</p> : (
+                  platillosPrincipales.map((detalle) => {
+                    // 🔗 Buscar guisados que pertenecen a ESTE platillo
+                    const susGuisados = detallesOrden.filter(d => d.parent_id === detalle.id);
+
+                    return (
+                      <li key={detalle.id} style={{ padding: '12px 0', borderBottom: '1px dashed #334155', color: '#e2e8f0' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span>
+                            <strong style={{ color: '#3b82f6', marginRight: '8px' }}>{detalle.cantidad}x</strong> 
+                            {detalle.productos.nombre}
+                          </span>
+                          <span>${(detalle.productos.precio * detalle.cantidad).toFixed(2)}</span>
+                        </div>
+
+                        {/* 🍽️ Badge CON COMIDA */}
+                        {detalle.con_comida && (
+                          <div style={{ 
+                            display: 'inline-block', marginTop: '4px', padding: '2px 8px', 
+                            backgroundColor: 'rgba(74, 222, 128, 0.15)', color: '#4ade80', 
+                            borderRadius: '6px', fontSize: '12px', fontWeight: 'bold' 
+                          }}>
+                            🍽️ Con comida
+                          </div>
+                        )}
+
+                        {/* 👉 Guisados de este platillo */}
+                        {susGuisados.length > 0 && (
+                          <div style={{ color: '#f59e0b', fontSize: '13px', marginTop: '4px', marginLeft: '10px' }}>
+                            👉 {susGuisados.map(g => g.productos.nombre.replace('Relleno: ', '')).join(' + ')}
+                          </div>
+                        )}
+
+                        {/* 🔥 Término */}
+                        {detalle.termino && (
+                          <div style={{ color: '#f59e0b', fontSize: '12px', marginTop: '2px', marginLeft: '10px' }}>
+                            🔥 {detalle.termino}
+                          </div>
+                        )}
+
+                        {/* ✏️ Nota */}
+                        {detalle.nota && (
+                          <div style={{ color: '#a78bfa', fontSize: '12px', marginTop: '2px', marginLeft: '10px', fontStyle: 'italic' }}>
+                            ✏️ "{detalle.nota}"
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })
                 )}
               </ul>
             </div>
