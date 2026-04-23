@@ -108,6 +108,10 @@ function Mesero() {
     }));
   };
 
+  const eliminarPlato = (idPlato) => {
+    setPlatosLocales(platosLocales.filter(plato => plato.idLocal !== idPlato));
+  };
+
   // ================= LÓGICA DE ÓRDENES ACTIVAS =================
   const abrirOrdenParaEditar = async (orden) => {
     setMesa(orden.mesa);
@@ -141,7 +145,7 @@ function Mesero() {
         if (errorOrden) throw errorOrden;
         ordenId = ordenCreada.id;
       } else {
-        await supabase.from('ordenes').update({ total: total }).eq('id', ordenId);
+        await supabase.from('ordenes').update({ total: total, cocina_lista: false }).eq('id', ordenId);
       }
 
       // Recorremos los platos locales para guardarlos
@@ -184,6 +188,10 @@ function Mesero() {
       }
 
       alert(`¡Orden de la ${mesa} enviada a cocina!`);
+      // Limpiar estado para evitar datos residuales
+      setMesa('');
+      setOrdenEditandoId(null);
+      setPlatosLocales([{ idLocal: Date.now(), items: [] }]);
       setPantalla('ordenes'); 
       
     } catch (error) {
@@ -272,7 +280,10 @@ function Mesero() {
 
               return (
                 <div key={plato.idLocal} style={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '12px', padding: '15px', marginBottom: '20px', boxShadow: '0 4px 6px rgba(0,0,0,0.2)' }}>
-                  <h3 style={{ margin: '0 0 15px 0', color: '#f8fafc', fontSize: '18px', borderBottom: '1px solid #334155', paddingBottom: '10px' }}>🍽️ Plato {numPlatoVisual}</h3>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #334155', paddingBottom: '10px', marginBottom: '15px' }}>
+                    <h3 style={{ margin: '0', color: '#f8fafc', fontSize: '18px' }}>🍽️ Plato {numPlatoVisual}</h3>
+                    <button onClick={() => eliminarPlato(plato.idLocal)} style={{ background: 'transparent', color: '#ef4444', border: '1px solid #ef4444', borderRadius: '6px', padding: '5px 10px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold' }}>✖ Quitar Plato</button>
+                  </div>
                   
                   {plato.items.length === 0 ? (
                     <p style={{color: '#64748b', fontStyle: 'italic', textAlign: 'center', marginBottom: '15px'}}>Este plato está vacío.</p>

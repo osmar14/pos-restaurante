@@ -27,12 +27,21 @@ function Cajero() {
   const verDetalle = async (orden) => {
     setOrdenSeleccionada(orden);
     setDetallesOrden([]); 
+    // Consultamos a través de platos para obtener solo los detalles de esta orden
     const { data, error } = await supabase
-      .from('orden_detalles')
-      .select(`id, cantidad, parent_id, nota, termino, con_comida, platos ( id, orden_id ), productos ( nombre, precio, categoria )`)
-      .eq('platos.orden_id', orden.id);
+      .from('platos')
+      .select(`
+        id, orden_id,
+        orden_detalles (
+          id, cantidad, parent_id, nota, termino, con_comida,
+          productos ( nombre, precio, categoria )
+        )
+      `)
+      .eq('orden_id', orden.id);
     if (!error && data) {
-      setDetallesOrden(data.filter(d => d.platos !== null));
+      // Aplanar los detalles de todos los platos en un solo arreglo
+      const todosDetalles = data.flatMap(plato => plato.orden_detalles || []);
+      setDetallesOrden(todosDetalles);
     }
   };
 
